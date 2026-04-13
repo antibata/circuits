@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Circuitos Lógicos — Sumador & UAL</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+@import url('estilo.css');
+</style>
+</head>
+<body>
+ 
+<header>
+  <div class="tag">Lógica Digital · Circuitos · UAL</div>
+  <h1>Circuitos <span>Lógicos</span></h1>
+  <p class="subtitle">constructor · sumador · unidad aritmético-lógica</p>
+</header>
+ 
+<div class="wrap">
+ 
+  <!-- MAIN TABS -->
+  <div class="tabs-nav">
+    <button class="tab-btn active" onclick="mainTab('constructor',event)">⊕ Constructor</button>
+    <button class="tab-btn" onclick="mainTab('sumador',event)">∑ Sumador</button>
+    <button class="tab-btn" onclick="mainTab('ual',event)">⚙ UAL</button>
+  </div>
+ 
+  <!-- ══════════════════════════════════════════
+       TAB 1 — CONSTRUCTOR DE CIRCUITOS
+  ══════════════════════════════════════════ -->
+  <div class="tab-panel active" id="tab-constructor">
+ 
+    <!-- sub-tabs -->
+    <div class="card" style="padding:.9rem 1.2rem">
+      <div class="sub-tabs">
+        <button class="sub-btn active" onclick="subTab('formulario',event)">Modo Formulario</button>
+        <button class="sub-btn" onclick="subTab('visual',event)">Modo Visual</button>
+      </div>
+    </div>
+ 
+    <!-- MODO FORMULARIO -->
+    <div id="sub-formulario">
+ 
+      <div class="card">
+        <div class="card-title">entradas del circuito</div>
+        <div class="row3">
+          <div class="field">
+            <label>CANTIDAD DE ENTRADAS</label>
+            <select id="numInputs" onchange="actualizarEntradas()">
+              <option value="2">2 entradas (A, B)</option>
+              <option value="3">3 entradas (A, B, C)</option>
+              <option value="4">4 entradas (A, B, C, D)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>VALOR DE ENTRADAS</label>
+            <div class="bits-row" id="inputBits"></div>
+          </div>
+        </div>
+      </div>
+ 
+      <div class="card">
+        <div class="card-title">compuertas del circuito</div>
+        <div class="row3">
+          <div class="field">
+            <label>TIPO DE COMPUERTA</label>
+            <select id="newGateType" onchange="actualizarInputsCompuerta()">
+              <option>AND</option><option>OR</option><option>NOT</option>
+              <option>XOR</option><option>NAND</option><option>NOR</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>ENTRADA 1</label>
+            <select id="gIn1"></select>
+          </div>
+          <div class="field" id="in2field">
+            <label>ENTRADA 2</label>
+            <select id="gIn2"></select>
+          </div>
+        </div>
+        <div class="btns-row">
+          <button class="btn btn-primary" onclick="agregarCompuerta()">+ Agregar compuerta</button>
+          <button class="btn btn-danger" onclick="limpiarCircuito()">✕ Limpiar</button>
+        </div>
+ 
+        <div class="gate-list" id="gateList"></div>
+        <div id="circuitErrors"></div>
+      </div>
+ 
+      <div class="card" id="cardOutput" style="display:none">
+        <div class="card-title">salida y resultados</div>
+        <div class="field">
+          <label>NODO DE SALIDA</label>
+          <select id="outputNode"></select>
+        </div>
+        <div class="btns-row">
+          <button class="btn btn-primary" onclick="evaluarCircuito()">▶ Evaluar</button>
+          <button class="btn btn-purple" onclick="generarTablaCircuito()">⊞ Tabla de verdad</button>
+        </div>
+        <div id="circuitResult"></div>
+        <div class="expr-box" id="circuitExpr" style="display:none"></div>
+        <div class="tbl-wrap" id="circuitTableWrap" style="display:none;margin-top:.8rem">
+          <table class="truth" id="circuitTable"></table>
+        </div>
+      </div>
+ 
+    </div><!-- /formulario -->
+ 
+    <!-- MODO VISUAL -->
+    <div id="sub-visual" style="display:none">
+      <div class="card">
+        <div class="card-title">canvas interactivo</div>
+        <div class="canvas-toolbar">
+          <button class="tool-btn sel" id="tool-and"  onclick="setTool('AND',this)">AND</button>
+          <button class="tool-btn"     id="tool-or"   onclick="setTool('OR',this)">OR</button>
+          <button class="tool-btn"     id="tool-not"  onclick="setTool('NOT',this)">NOT</button>
+          <button class="tool-btn"     id="tool-xor"  onclick="setTool('XOR',this)">XOR</button>
+          <button class="tool-btn"     id="tool-nand" onclick="setTool('NAND',this)">NAND</button>
+          <button class="tool-btn"     id="tool-nor"  onclick="setTool('NOR',this)">NOR</button>
+          <button class="tool-btn"     id="tool-in"   onclick="setTool('INPUT',this)">ENTRADA</button>
+          <button class="tool-btn"     id="tool-wire" onclick="setTool('WIRE',this)">CABLE</button>
+          <button class="tool-btn btn-danger" onclick="clearCanvas()" style="margin-left:auto">✕ Limpiar</button>
+        </div>
+        <svg id="circuitCanvas"></svg>
+        <p style="font-family:'JetBrains Mono',monospace;font-size:.68rem;color:var(--muted);margin-top:.5rem">
+          Clic para colocar compuertas · Modo CABLE: clic en nodo origen → nodo destino · Clic derecho para eliminar
+        </p>
+        <div class="btns-row" style="margin-top:.8rem">
+          <button class="btn btn-primary" onclick="evaluarCanvas()">▶ Evaluar circuito</button>
+          <button class="btn btn-purple"  onclick="tablaCanvas()">⊞ Tabla de verdad</button>
+        </div>
+        <div id="canvasResult"></div>
+        <div class="tbl-wrap" id="canvasTableWrap" style="display:none;margin-top:.8rem">
+          <table class="truth" id="canvasTable"></table>
+        </div>
+      </div>
+    </div><!-- /visual -->
+ 
+  </div><!-- /tab-constructor -->
+ 
+  <!-- ══════════════════════════════════════════
+       TAB 2 — SUMADOR PROGRESIVO
+  ══════════════════════════════════════════ -->
+  <div class="tab-panel" id="tab-sumador">
+ 
+    <div class="card" style="padding:.9rem 1.2rem">
+      <div class="sub-tabs">
+        <button class="sub-btn active" onclick="subTabS('half',event)">Half Adder</button>
+        <button class="sub-btn" onclick="subTabS('full',event)">Full Adder</button>
+        <button class="sub-btn" onclick="subTabS('ripple',event)">Ripple Carry (4 bits)</button>
+      </div>
+    </div>
+ 
+    <!-- HALF ADDER -->
+    <div id="sub-half">
+      <div class="card">
+        <div class="card-title">half adder — semisumador de 1 bit</div>
+        <div class="info-box">Suma dos bits <strong>sin carry de entrada</strong>. Produce S (suma) y C (carry out).<br>
+          Circuito: S = A ⊕ B  ·  C = A · B</div>
+        <div class="row2" style="margin-top:1rem">
+          <div class="field"><label>BIT A</label>
+            <div class="bits-row"><div class="bit-c" id="ha-a" onclick="toggleBit('ha-a')">0</div></div>
+          </div>
+          <div class="field"><label>BIT B</label>
+            <div class="bits-row"><div class="bit-c" id="ha-b" onclick="toggleBit('ha-b')">0</div></div>
+          </div>
+        </div>
+        <div class="btns-row"><button class="btn btn-primary" onclick="calcHalfAdder()">▶ Calcular</button></div>
+        <div id="ha-result"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">tabla de verdad — half adder</div>
+        <div class="tbl-wrap"><table class="truth" id="ha-table"></table></div>
+      </div>
+    </div>
+ 
+    <!-- FULL ADDER -->
+    <div id="sub-full" style="display:none">
+      <div class="card">
+        <div class="card-title">full adder — sumador completo de 1 bit</div>
+        <div class="info-box">Suma dos bits <strong>más un carry de entrada (Cin)</strong>. Es la unidad que se encadena para sumar N bits.<br>
+          S = A ⊕ B ⊕ Cin  ·  Cout = (A·B) + (Cin·(A⊕B))</div>
+        <div class="row3" style="margin-top:1rem">
+          <div class="field"><label>BIT A</label><div class="bits-row"><div class="bit-c" id="fa-a" onclick="toggleBit('fa-a')">0</div></div></div>
+          <div class="field"><label>BIT B</label><div class="bits-row"><div class="bit-c" id="fa-b" onclick="toggleBit('fa-b')">0</div></div></div>
+          <div class="field"><label>CARRY IN</label><div class="bits-row"><div class="bit-c carry" id="fa-cin" onclick="toggleBit('fa-cin')">0</div></div></div>
+        </div>
+        <div class="btns-row"><button class="btn btn-primary" onclick="calcFullAdder()">▶ Calcular</button></div>
+        <div id="fa-result"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">tabla de verdad — full adder</div>
+        <div class="tbl-wrap"><table class="truth" id="fa-table"></table></div>
+      </div>
+    </div>
+ 
+    <!-- RIPPLE CARRY -->
+    <div id="sub-ripple" style="display:none">
+      <div class="card">
+        <div class="card-title">ripple carry adder — 4 bits</div>
+        <div class="info-box">Encadena 4 Full Adders. El carry de cada bit se <strong>propaga</strong> al siguiente. El resultado es de 5 bits (4 suma + 1 carry final).</div>
+        <div class="row2" style="margin-top:1rem">
+          <div class="field">
+            <label>NÚMERO A (4 bits)</label>
+            <div class="bits-row" id="rca-a"></div>
+            <div style="font-family:'JetBrains Mono',monospace;font-size:.72rem;color:var(--muted);margin-top:.3rem" id="rca-a-dec"></div>
+          </div>
+          <div class="field">
+            <label>NÚMERO B (4 bits)</label>
+            <div class="bits-row" id="rca-b"></div>
+            <div style="font-family:'JetBrains Mono',monospace;font-size:.72rem;color:var(--muted);margin-top:.3rem" id="rca-b-dec"></div>
+          </div>
+        </div>
+        <div class="btns-row"><button class="btn btn-primary" onclick="calcRipple()">▶ Calcular</button></div>
+        <div id="rca-result"></div>
+      </div>
+    </div>
+ 
+  </div><!-- /tab-sumador -->
+ 
+  <!-- ══════════════════════════════════════════
+       TAB 3 — UAL
+  ══════════════════════════════════════════ -->
+  <div class="tab-panel" id="tab-ual">
+ 
+    <div class="card">
+      <div class="card-title">unidad aritmético-lógica — 4 bits</div>
+      <div class="info-box">La UAL recibe dos operandos y un <strong>opcode</strong> (código de operación) que indica qué hacer. Produce un resultado y actualiza los flags de estado de la CPU.</div>
+ 
+      <div class="row3" style="margin-top:1rem">
+        <div class="field">
+          <label>OPERANDO A (4 bits)</label>
+          <div class="bits-row" id="ual-a"></div>
+          <div style="font-family:'JetBrains Mono',monospace;font-size:.7rem;color:var(--muted);margin-top:.3rem" id="ual-a-dec"></div>
+        </div>
+        <div class="field">
+          <label>OPERANDO B (4 bits)</label>
+          <div class="bits-row" id="ual-b"></div>
+          <div style="font-family:'JetBrains Mono',monospace;font-size:.7rem;color:var(--muted);margin-top:.3rem" id="ual-b-dec"></div>
+        </div>
+        <div class="field">
+          <label>OPCODE</label>
+          <select id="ual-opcode">
+            <option value="000">000 — AND</option>
+            <option value="001">001 — OR</option>
+            <option value="010">010 — XOR</option>
+            <option value="011">011 — NOT A</option>
+            <option value="100">100 — ADD (A+B)</option>
+            <option value="101">101 — SUB (A-B)</option>
+            <option value="110">110 — SHL (A &lt;&lt; 1)</option>
+            <option value="111">111 — SHR (A &gt;&gt; 1)</option>
+          </select>
+        </div>
+      </div>
+ 
+      <div class="btns-row">
+        <button class="btn btn-primary" onclick="ejecutarUAL()">▶ Ejecutar UAL</button>
+      </div>
+    </div>
+ 
+    <!-- TABLA DE OPCODES -->
+    <div class="card">
+      <div class="card-title">tabla de operaciones</div>
+      <div class="tbl-wrap">
+        <table class="opcode-table" id="opcodeTable">
+          <thead><tr><th>Opcode</th><th>Operación</th><th>Descripción</th><th>Flags afectados</th></tr></thead>
+          <tbody>
+            <tr data-op="000"><td>000</td><td>AND</td><td>A AND B, bit a bit</td><td>SF, ZF</td></tr>
+            <tr data-op="001"><td>001</td><td>OR</td><td>A OR B, bit a bit</td><td>SF, ZF</td></tr>
+            <tr data-op="010"><td>010</td><td>XOR</td><td>A XOR B, bit a bit</td><td>SF, ZF</td></tr>
+            <tr data-op="011"><td>011</td><td>NOT</td><td>Invierte todos los bits de A</td><td>SF, ZF</td></tr>
+            <tr data-op="100"><td>100</td><td>ADD</td><td>Suma A + B (usa sumador)</td><td>CF, OF, SF, ZF</td></tr>
+            <tr data-op="101"><td>101</td><td>SUB</td><td>Resta A - B (complemento a 2)</td><td>CF, OF, SF, ZF</td></tr>
+            <tr data-op="110"><td>110</td><td>SHL</td><td>Desplaza A un bit a la izquierda</td><td>CF, SF, ZF</td></tr>
+            <tr data-op="111"><td>111</td><td>SHR</td><td>Desplaza A un bit a la derecha</td><td>CF, SF, ZF</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+ 
+    <!-- RESULTADO UAL -->
+    <div class="card" id="ual-result-card" style="display:none">
+      <div class="card-title">resultado de la ual</div>
+      <div id="ual-flow-box"></div>
+      <div class="flags-strip" id="ual-flags"></div>
+    </div>
+ 
+    <!-- TABLA DE DECISIONES -->
+    <div class="card" id="ual-jump-card" style="display:none">
+      <div class="card-title">tabla de decisiones — saltos condicionales</div>
+      <div class="info-box" style="margin-bottom:.8rem">Basándose en los flags calculados, la CPU decide qué saltos condicionales se tomarían.</div>
+      <div class="tbl-wrap">
+        <table class="jump-table" id="jumpTable">
+          <thead><tr><th>Instrucción</th><th>Condición</th><th>Flag</th><th>¿Se toma?</th><th>Significado</th></tr></thead>
+          <tbody id="jumpBody"></tbody>
+        </table>
+      </div>
+    </div>
+ 
+  </div><!-- /tab-ual -->
+ 
+</div><!-- /wrap -->
+ 
+<script
+src="scriptss.js"></script>>
+    
+</script>
+</body>
+</html>
